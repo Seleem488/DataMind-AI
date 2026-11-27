@@ -18,8 +18,11 @@ class MissingValuesRule:
         findings = []
         row_count = len(df)
 
-        for column in df.columns:
-            missing_mask = df[column].isna()
+        for position in range(len(df.columns)):
+            column = str(df.columns[position])
+            series = df.iloc[:, position]
+
+            missing_mask = series.isna()
             missing_count = int(missing_mask.sum())
 
             if missing_count == 0:
@@ -45,11 +48,12 @@ class MissingValuesRule:
                     severity=severity,
                     title=f"Missing values detected in '{column}'",
                     description=(
-                        f"Column '{column}' contains {missing_count} "
-                        f"missing values ({percentage:.2f}%)."
+                        f"Column '{column}' at position {position} "
+                        f"contains {missing_count} missing values "
+                        f"({percentage:.2f}%)."
                     ),
                     affected_rows=missing_count,
-                    column=str(column),
+                    column=column,
                     evidence=Evidence(
                         affected_row_indices=tuple(
                             int(i)
@@ -61,7 +65,8 @@ class MissingValuesRule:
                             "missing_percentage": round(percentage, 2),
                         },
                         details={
-                            "column": str(column),
+                            "column": column,
+                            "column_position": position,
                             "row_reference": "zero_based_position",
                         },
                     ),

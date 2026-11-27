@@ -88,3 +88,55 @@ def test_affected_row_indices_use_zero_based_positions():
     assert evidence.affected_row_indices == (1, 3)
     assert evidence.details["row_reference"] == "zero_based_position"
     assert evidence.details["column"] == "sales"
+
+def test_handles_duplicate_column_names():
+    df = pd.DataFrame(
+        [
+            ["Retail", "Retail"],
+            ["Retail", None],
+            ["Retail", "Retail"],
+        ],
+        columns=["Customer Type", "Customer Type"],
+    )
+
+    findings = MissingValuesRule().detect(df)
+
+    assert len(findings) == 1
+    assert findings[0].column == "Customer Type"
+    assert findings[0].affected_rows == 1
+    assert findings[0].evidence.details["column_position"] == 1
+
+
+def test_reports_missing_values_in_each_duplicate_column():
+    df = pd.DataFrame(
+        [
+            [None, "Retail"],
+            ["Retail", None],
+            ["Retail", "Retail"],
+        ],
+        columns=["Customer Type", "Customer Type"],
+    )
+
+    findings = MissingValuesRule().detect(df)
+
+    assert len(findings) == 2
+    assert [
+        finding.evidence.details["column_position"]
+        for finding in findings
+    ] == [0, 1]
+
+
+def test_duplicate_column_detection_does_not_modify_dataframe():
+    df = pd.DataFrame(
+        [
+            ["Retail", None],
+            ["Retail", "Retail"],
+        ],
+        columns=["Customer Type", "Customer Type"],
+    )
+
+    original = df.copy(deep=True)
+
+    MissingValuesRule().detect(df)
+
+    pd.testing.assert_frame_equal(df, original)

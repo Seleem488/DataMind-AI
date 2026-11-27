@@ -411,3 +411,84 @@ The profiling foundation and initial data-quality detection foundation are compl
 
 ### Next Step
 Design and implement the next generic data-quality detection rule, with defined edge cases, evidence, severity, unit tests, and integration tests. Preserve the approval-based cleaning workflow and multi-agent Data Intelligence Platform direction.
+
+## Latest Development Update (2026-11-27)
+
+### Completed Work
+
+#### 1. Constant Columns Detection
+- Implemented ConstantColumnsRule.
+- Added unit tests and DetectionEngine integration tests.
+- Handles duplicate column labels by physical column position.
+- Handles mixed scalar types and multiple missing-value types.
+- Ignores all-null columns and single-row datasets.
+- Calculates severity based on affected column percentage.
+- Cleaning recommendations require approval.
+
+#### 2. Column Uniqueness Detection
+- Completed ColumnUniquenessRule.
+- Supports multiple configured columns.
+- Detects duplicate non-null values.
+- Reports duplicate positions and sample values.
+- Rejects ambiguous DataFrame column names.
+- Rejects ambiguous column names even in empty DataFrames.
+- Does not modify original data.
+
+#### 3. Missing Values Improvements
+- Updated MissingValuesRule to process columns by physical position.
+- Supports DataFrames containing duplicate column names.
+- Reports missing values independently for each duplicate column.
+- Includes column_position in evidence.
+- Preserves source DataFrame integrity.
+
+### Latest Validation Results
+
+- Column Uniqueness unit tests: 20 passed.
+- Full automated test suite: 92 passed in 1.43 seconds.
+- Zero test failures.
+- DetectionEngine integration tests passed.
+- Existing detection rules remain operational.
+
+### Git Status
+
+Modified files:
+- src/datamind/detection/rules/column_uniqueness.py
+- src/datamind/detection/rules/missing_values.py
+- tests/test_column_uniqueness_rule.py
+- tests/test_missing_values_rule.py
+
+Untracked files:
+- src/datamind/detection/rules/constant_columns.py
+- tests/test_constant_columns_integration.py
+- tests/test_constant_columns_rule.py
+
+No changes have been staged, committed, or pushed.
+
+### Current Detection Foundation
+
+- [x] Missing Values Rule
+- [x] Duplicate Rows Rule
+- [x] Column Uniqueness Rule
+- [x] Constant Columns Rule
+- [x] Detection Engine integration
+- [x] Duplicate column label handling
+- [x] Source data preservation
+- [x] Approval-based cleaning recommendations
+- [x] Full regression suite: 92 passed
+
+### Exact Next Step
+
+Review the complete Detection Foundation and identify the next
+high-value generic data-quality detection rule.
+
+Before implementation:
+- Inspect existing rules to avoid duplicated functionality.
+- Define detection behavior and edge cases.
+- Establish evidence and severity criteria.
+- Preserve the generic DetectionEngine architecture.
+- Keep detection separate from cleaning execution.
+- Require approval for proposed cleaning actions.
+- Add comprehensive unit and integration tests.
+
+The long-term product direction remains a multi-agent
+Data Intelligence Platform, not a dataset-specific analysis script.

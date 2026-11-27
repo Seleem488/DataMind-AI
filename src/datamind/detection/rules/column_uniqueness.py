@@ -1,4 +1,5 @@
-﻿"""Detection rule for uniqueness constraints on DataFrame columns."""
+﻿
+"""Detection rule for uniqueness constraints on DataFrame columns."""
 
 import pandas as pd
 
@@ -14,8 +15,10 @@ class ColumnUniquenessRule:
         if not isinstance(columns, list) or not columns:
             raise ValueError("columns must be a non-empty list.")
 
-        if any(not isinstance(column, str) or not column.strip()
-               for column in columns):
+        if any(
+            not isinstance(column, str) or not column.strip()
+            for column in columns
+        ):
             raise ValueError("All column names must be non-empty strings.")
 
         if len(columns) != len(set(columns)):
@@ -29,6 +32,20 @@ class ColumnUniquenessRule:
         if not isinstance(df, pd.DataFrame):
             raise TypeError(
                 "ColumnUniquenessRule expects a pandas DataFrame."
+            )
+
+        ambiguous_columns = [
+            column for column in self.columns
+            if list(df.columns).count(column) > 1
+        ]
+
+        if ambiguous_columns:
+            raise ValueError(
+                "Ambiguous column names: "
+                + ", ".join(
+                    f"'{column}' appears more than once"
+                    for column in ambiguous_columns
+                )
             )
 
         if df.empty:
@@ -49,8 +66,13 @@ class ColumnUniquenessRule:
 
         for column in self.columns:
             series = df[column]
-            duplicate_mask = series.notna() & series.duplicated(keep=False)
-            excess_mask = series.notna() & series.duplicated(keep="first")
+
+            duplicate_mask = (
+                series.notna() & series.duplicated(keep=False)
+            )
+            excess_mask = (
+                series.notna() & series.duplicated(keep="first")
+            )
 
             affected_rows = int(duplicate_mask.sum())
             duplicate_count = int(excess_mask.sum())

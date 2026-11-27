@@ -1,4 +1,4 @@
-﻿import pandas as pd
+import pandas as pd
 import pytest
 
 from datamind.detection.models import Severity
@@ -176,3 +176,28 @@ def test_row_positions_ignore_non_sequential_index():
         finding.evidence.details["row_reference"]
         == "zero_based_position"
     )
+def test_rejects_ambiguous_dataframe_column_names():
+    df = pd.DataFrame(
+        [[1, 2], [3, 4]],
+        columns=["Customer Type", "Customer Type"],
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Ambiguous column names",
+    ):
+        ColumnUniquenessRule(
+            ["Customer Type"]
+        ).detect(df)
+def test_rejects_ambiguous_column_names_in_empty_dataframe():
+    df = pd.DataFrame(
+        columns=["Customer Type", "Customer Type"]
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Ambiguous column names",
+    ):
+        ColumnUniquenessRule(
+            ["Customer Type"]
+        ).detect(df)
