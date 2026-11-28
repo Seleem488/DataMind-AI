@@ -1,8 +1,12 @@
-﻿"""Shared data models for data quality detection."""
 
+"""Shared data models for data quality detection."""
+
+import math
 from dataclasses import dataclass, field, fields, is_dataclass
 from enum import Enum
 from typing import Any, Mapping, Protocol, runtime_checkable
+
+import numpy as np
 
 
 class Severity(str, Enum):
@@ -33,11 +37,42 @@ def _to_json_safe(value: Any) -> Any:
             for key, item in value.items()
         }
 
-    if isinstance(value, (list, tuple, set)):
+    if isinstance(value, np.ndarray):
+        return _to_json_safe(value.tolist())
+
+    if isinstance(value, (list, tuple)):
         return [_to_json_safe(item) for item in value]
 
-    if value is None or isinstance(value, (str, int, float, bool)):
+    if isinstance(value, (set, frozenset)):
+        serialized_values = [
+            _to_json_safe(item)
+            for item in value
+        ]
+
+        return sorted(
+            serialized_values,
+            key=lambda item: (
+                type(item).__name__,
+                repr(item),
+            ),
+        )
+
+    if isinstance(value, (float, np.floating)):
+        numeric_value = float(value)
+
+        if not math.isfinite(numeric_value):
+            return None
+
+        return numeric_value
+
+    if value is None or isinstance(value, (str, int, bool)):
         return value
+
+    if isinstance(value, np.integer):
+        return int(value)
+
+    if isinstance(value, np.bool_):
+        return bool(value)
 
     if hasattr(value, "item") and callable(value.item):
         try:
@@ -62,6 +97,8 @@ class Evidence:
     sample_values: tuple[Any, ...] = ()
     statistics: Mapping[str, Any] = field(default_factory=dict)
     details: Mapping[str, Any] = field(default_factory=dict)
+    affected_row_indices_truncated: bool = False
+    sample_values_truncated: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return _to_json_safe(self)

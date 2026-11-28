@@ -126,3 +126,93 @@ def test_engine_rejects_mismatched_rule_id():
 
     with pytest.raises(ValueError):
         DetectionEngine(registry).run(pd.DataFrame({"sales": [100]}))
+
+import copy
+
+
+class NestedMutatingRule:
+    rule_id = "nested_mutating_rule"
+
+    def detect(self, df):
+        df.at[0, "metadata"]["tags"].append("corrupted")
+        df.at[0, "metadata"]["details"]["score"] = 999
+        return []
+
+
+class NestedVerificationRule:
+    rule_id = "nested_verification_rule"
+
+    def detect(self, df):
+        assert df.at[0, "metadata"] == {
+            "tags": ["original"],
+            "details": {"score": 10},
+        }
+        return []
+
+
+def test_detection_protects_nested_mutable_objects():
+    df = pd.DataFrame(
+        {
+            "metadata": [
+                {
+                    "tags": ["original"],
+                    "details": {"score": 10},
+                }
+            ]
+        }
+    )
+
+    original = copy.deepcopy(df)
+
+    registry = RuleRegistry()
+    registry.register(NestedMutatingRule())
+
+    DetectionEngine(registry).run(df)
+
+    assert df.at[0, "metadata"] == original.at[0, "metadata"]
+
+
+def test_each_rule_receives_independent_nested_objects():
+    df = pd.DataFrame(
+        {
+            "metadata": [
+                {
+                    "tags": ["original"],
+                    "details": {"score": 10},
+                }
+            ]
+        }
+    )
+
+    registry = RuleRegistry()
+    registry.register(NestedMutatingRule())
+    registry.register(NestedVerificationRule())
+
+    report = DetectionEngine(registry).run(df)
+
+    assert report.executed_rules == (
+        "nested_mutating_rule",
+        "nested_verification_rule",
+    )
+
+    assert df.at[0, "metadata"]["tags"] == ["original"]
+    assert df.at[0, "metadata"]["details"]["score"] == 10
+
+def test_engine_detects_rule_identity_change_when_detection_raises():
+    class IdentityChangingFailingRule:
+        rule_id = "original_rule"
+
+        def detect(self, df):
+            self.rule_id = "changed_rule"
+            raise RuntimeError("Detection failed")
+
+    registry = RuleRegistry()
+    registry.register(IdentityChangingFailingRule())
+
+    engine = DetectionEngine(registry)
+
+    with pytest.raises(
+        ValueError,
+        match="changed its rule_id during execution",
+    ):
+        engine.run(pd.DataFrame({"value": [1, 2]}))

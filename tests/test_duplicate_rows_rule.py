@@ -123,3 +123,34 @@ def test_row_positions_ignore_non_sequential_index():
         finding.evidence.details["row_reference"]
         == "zero_based_position"
     )
+
+def test_evidence_indices_not_truncated_at_exactly_20_duplicate_records():
+    import pandas as pd
+
+    from datamind.detection.rules.duplicate_rows import DuplicateRowsRule
+
+    df = pd.DataFrame({"value": ["A"] * 20 + ["B"]})
+
+    findings = DuplicateRowsRule().detect(df)
+
+    assert len(findings) == 1
+    evidence = findings[0].evidence
+    assert len(evidence.affected_row_indices) == 20
+    assert evidence.affected_row_indices_truncated is False
+    assert evidence.statistics["duplicate_record_count"] == 20
+
+
+def test_evidence_indices_truncated_above_20_duplicate_records():
+    import pandas as pd
+
+    from datamind.detection.rules.duplicate_rows import DuplicateRowsRule
+
+    df = pd.DataFrame({"value": ["A"] * 21 + ["B"]})
+
+    findings = DuplicateRowsRule().detect(df)
+
+    assert len(findings) == 1
+    evidence = findings[0].evidence
+    assert len(evidence.affected_row_indices) == 20
+    assert evidence.affected_row_indices_truncated is True
+    assert evidence.statistics["duplicate_record_count"] == 21

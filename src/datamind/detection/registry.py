@@ -1,4 +1,5 @@
-﻿"""Registry for managing data quality detection rules."""
+
+"""Registry for managing data quality detection rules."""
 
 from collections.abc import Iterator
 
@@ -27,6 +28,22 @@ class RuleRegistry:
 
         self._rules[rule_id] = rule
 
+    @staticmethod
+    def _validate_rule_identity(
+        registered_id: str,
+        rule: DetectionRule,
+    ) -> None:
+        """Ensure a registered rule retains its original identifier."""
+
+        current_id = getattr(rule, "rule_id", None)
+
+        if current_id != registered_id:
+            raise ValueError(
+                f"Registered rule identity mismatch: expected "
+                f"'{registered_id}', got '{current_id}'. "
+                "A rule's rule_id must remain unchanged while registered."
+            )
+
     def unregister(self, rule_id: str) -> DetectionRule:
         """Remove and return a registered rule."""
 
@@ -36,20 +53,27 @@ class RuleRegistry:
             raise KeyError(f"Rule not registered: {rule_id}") from None
 
     def get(self, rule_id: str) -> DetectionRule:
-        """Retrieve a rule by its identifier."""
+        """Retrieve a rule after validating its registered identity."""
 
         try:
-            return self._rules[rule_id]
+            rule = self._rules[rule_id]
         except KeyError:
             raise KeyError(f"Rule not registered: {rule_id}") from None
 
+        self._validate_rule_identity(rule_id, rule)
+
+        return rule
+
     def get_all(self) -> tuple[DetectionRule, ...]:
-        """Return all registered rules in registration order."""
+        """Return validated rules in registration order."""
+
+        for registered_id, rule in self._rules.items():
+            self._validate_rule_identity(registered_id, rule)
 
         return tuple(self._rules.values())
 
     def contains(self, rule_id: str) -> bool:
-        """Check whether a rule is registered."""
+        """Check whether an identifier is registered."""
 
         return rule_id in self._rules
 

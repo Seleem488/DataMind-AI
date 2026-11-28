@@ -1,4 +1,4 @@
-import pandas as pd
+﻿import pandas as pd
 import pytest
 
 from datamind.detection.models import Severity
@@ -201,3 +201,65 @@ def test_rejects_ambiguous_column_names_in_empty_dataframe():
         ColumnUniquenessRule(
             ["Customer Type"]
         ).detect(df)
+
+
+def test_evidence_indices_not_truncated_at_exactly_20_affected_rows():
+    import pandas as pd
+
+    from datamind.detection.rules.column_uniqueness import ColumnUniquenessRule
+
+    df = pd.DataFrame({"customer_id": ["A"] * 20 + ["B"]})
+
+    findings = ColumnUniquenessRule(["customer_id"]).detect(df)
+
+    assert len(findings) == 1
+    evidence = findings[0].evidence
+    assert len(evidence.affected_row_indices) == 20
+    assert evidence.affected_row_indices_truncated is False
+
+
+def test_evidence_indices_truncated_above_20_affected_rows():
+    import pandas as pd
+
+    from datamind.detection.rules.column_uniqueness import ColumnUniquenessRule
+
+    df = pd.DataFrame({"customer_id": ["A"] * 21 + ["B"]})
+
+    findings = ColumnUniquenessRule(["customer_id"]).detect(df)
+
+    assert len(findings) == 1
+    evidence = findings[0].evidence
+    assert len(evidence.affected_row_indices) == 20
+    assert evidence.affected_row_indices_truncated is True
+
+
+def test_sample_values_not_truncated_at_exactly_10_duplicate_values():
+    import pandas as pd
+
+    from datamind.detection.rules.column_uniqueness import ColumnUniquenessRule
+
+    values = [value for i in range(10) for value in (f"C{i}", f"C{i}")]
+    df = pd.DataFrame({"customer_id": values})
+
+    findings = ColumnUniquenessRule(["customer_id"]).detect(df)
+
+    assert len(findings) == 1
+    evidence = findings[0].evidence
+    assert len(evidence.sample_values) == 10
+    assert evidence.sample_values_truncated is False
+
+
+def test_sample_values_truncated_above_10_duplicate_values():
+    import pandas as pd
+
+    from datamind.detection.rules.column_uniqueness import ColumnUniquenessRule
+
+    values = [value for i in range(11) for value in (f"C{i}", f"C{i}")]
+    df = pd.DataFrame({"customer_id": values})
+
+    findings = ColumnUniquenessRule(["customer_id"]).detect(df)
+
+    assert len(findings) == 1
+    evidence = findings[0].evidence
+    assert len(evidence.sample_values) == 10
+    assert evidence.sample_values_truncated is True

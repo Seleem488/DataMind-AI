@@ -3,6 +3,7 @@
 
 import pandas as pd
 
+from ..._value_utils import make_hashable
 from ..models import Evidence, Finding, Recommendation, Severity
 
 
@@ -33,7 +34,11 @@ class ConstantColumnsRule:
             if non_null.empty:
                 continue
 
-            unique_count = int(non_null.nunique(dropna=True))
+            unique_values = {
+                make_hashable(value)
+                for value in non_null.tolist()
+            }
+            unique_count = len(unique_values)
 
             if unique_count == 1:
                 constant_columns.append(

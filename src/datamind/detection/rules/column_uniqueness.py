@@ -1,4 +1,3 @@
-﻿
 """Detection rule for uniqueness constraints on DataFrame columns."""
 
 import pandas as pd
@@ -48,9 +47,6 @@ class ColumnUniquenessRule:
                 )
             )
 
-        if df.empty:
-            return []
-
         missing_columns = [
             column for column in self.columns
             if column not in df.columns
@@ -60,6 +56,9 @@ class ColumnUniquenessRule:
             raise ValueError(
                 f"Columns not found: {missing_columns}"
             )
+
+        if df.empty:
+            return []
 
         findings = []
         total_rows = len(df)
@@ -123,6 +122,12 @@ class ColumnUniquenessRule:
                     evidence=Evidence(
                         affected_row_indices=affected_positions[:20],
                         sample_values=tuple(duplicate_values[:10]),
+                        affected_row_indices_truncated=(
+                            affected_rows > 20
+                        ),
+                        sample_values_truncated=(
+                            duplicate_value_count > 10
+                        ),
                         statistics={
                             "duplicate_value_count": duplicate_value_count,
                             "duplicate_count": duplicate_count,

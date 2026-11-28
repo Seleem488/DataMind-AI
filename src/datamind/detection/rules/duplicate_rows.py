@@ -1,4 +1,4 @@
-﻿"""Detection rule for duplicate rows in DataFrames."""
+"""Detection rule for duplicate rows in DataFrames."""
 
 import pandas as pd
 
@@ -22,9 +22,6 @@ class DuplicateRowsRule:
                 "DuplicateRowsRule expects a pandas DataFrame."
             )
 
-        if df.empty:
-            return []
-
         if self.subset is not None:
             missing_columns = [
                 column for column in self.subset
@@ -35,6 +32,9 @@ class DuplicateRowsRule:
                 raise ValueError(
                     f"Subset columns not found: {missing_columns}"
                 )
+
+        if df.empty:
+            return []
 
         duplicate_mask = df.duplicated(
             subset=self.subset,
@@ -94,6 +94,9 @@ class DuplicateRowsRule:
                 affected_rows=duplicate_count,
                 evidence=Evidence(
                     affected_row_indices=affected_positions[:20],
+                    affected_row_indices_truncated=(
+                        duplicate_record_count > 20
+                    ),
                     statistics={
                         "duplicate_count": duplicate_count,
                         "duplicate_group_count": duplicate_group_count,

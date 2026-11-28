@@ -492,3 +492,263 @@ Before implementation:
 
 The long-term product direction remains a multi-agent
 Data Intelligence Platform, not a dataset-specific analysis script.
+
+## Latest Development Update (2026-11-28)
+
+### Detection Registry and Engine Hardening
+
+#### 1. RuleRegistry Lifecycle and Identity
+- Expanded RuleRegistry lifecycle and validation tests.
+- Added protection against rule_id mutation after registration.
+- Registry retains the original registered identifier as its lookup key.
+- get_all() validates registered rule identities before returning rules.
+- Added coverage for invalid identifiers, duplicate registration,
+  unregistering, re-registering, registration order, and registry isolation.
+
+#### 2. DetectionEngine Data Isolation
+- Added recursive copying of nested mutable objects in object-dtype
+  DataFrame columns.
+- Every detection rule receives an independent DataFrame copy.
+- Mutations by one rule cannot leak into the original DataFrame
+  or another rule's input.
+- Added validation for rule identity changes during execution.
+- Preserved existing Finding validation and report aggregation behavior.
+
+### Latest Validation Results
+
+- Detection registry and engine tests: 30 passed.
+- Full automated test suite: **127 passed in 2.92 seconds**.
+- Zero test failures.
+- Existing profiling, quality, detection, and integration tests passed.
+
+### Current Git Status
+
+Branch:
+- feature/constant-columns
+- Up to date with origin/feature/constant-columns.
+
+Modified files:
+- src/datamind/detection/engine.py
+- src/datamind/detection/registry.py
+- src/datamind/profiling/profiler.py
+- tests/test_detection_engine.py
+- tests/test_detection_registry.py
+
+Untracked files:
+- src/datamind/quality/
+- tests/test_data_quality_service.py
+- tests/test_default_registry.py
+- tests/test_profiler_unhashable_values.py
+
+No changes have been staged, committed, or pushed.
+
+### Current Project Status
+
+- [x] Profiling foundation
+- [x] Missing Values detection
+- [x] Duplicate Rows detection
+- [x] Column Uniqueness detection
+- [x] Constant Columns detection
+- [x] DetectionEngine integration
+- [x] RuleRegistry lifecycle validation
+- [x] Registered rule identity validation
+- [x] Nested mutable object isolation between detection rules
+- [x] Source DataFrame protection
+- [x] Approval-based cleaning recommendations
+- [x] Full regression suite: 127 passed
+
+### Exact Next Step
+
+Perform a focused architecture review of the current profiling,
+quality service, default registry, detection rules, and engine.
+
+Goals:
+- Verify that the quality service integrates cleanly with profiling
+  and detection.
+- Check that default rule registration is complete and deterministic.
+- Identify duplicated responsibilities and missing generic capabilities.
+- Review evidence, severity, and edge-case consistency across rules.
+- Preserve the separation between detection, cleaning proposals,
+  user approval, and cleaning execution.
+
+After this review, select the next high-value generic data-quality
+capability and define its behavior and tests before implementation.
+
+The long-term product direction remains a generic multi-agent
+Data Intelligence Platform, not a dataset-specific analysis script.
+
+## Completed Phase: Detection Edge Cases and Unhashable Values (2026-11-28)
+
+### Implementation
+
+- Added `src/datamind/detection/_value_utils.py`.
+- Added recursive hashable normalization through `make_hashable()`
+  for nested and unhashable values, including dictionaries and lists.
+- Updated `ConstantColumnsRule` to support unhashable values.
+- Fixed validation ordering in `ColumnUniquenessRule`:
+  configured columns are validated before returning for empty DataFrames.
+- Fixed validation ordering in `DuplicateRowsRule`:
+  configured subset columns are validated before returning for empty DataFrames.
+- Added regression tests in `tests/test_detection_edge_cases.py`.
+
+### Validation Results
+
+- Detection edge-case tests: 8 passed.
+- Targeted detection rule tests: 48 passed.
+- Full automated test suite: **135 passed in 2.37 seconds**.
+- Zero test failures.
+
+### Current Status
+
+- [x] Profiling foundation
+- [x] Detection engine and registry
+- [x] Missing Values detection
+- [x] Duplicate Rows detection
+- [x] Column Uniqueness detection
+- [x] Constant Columns detection
+- [x] Nested/unhashable value handling
+- [x] Empty-DataFrame configuration validation
+- [x] Quality service and default registry implementation
+- [x] Full regression suite: 135 passed
+
+### Working Tree
+
+- Changes remain uncommitted and unstaged.
+- Existing modifications and untracked files are preserved.
+- No commit or push has been performed.
+
+### Exact Next Step
+
+Perform a focused architecture review of the profiling layer,
+QualityService, default registry, detection rules, and DetectionEngine.
+Identify integration issues, duplicated responsibilities, and missing
+generic data-quality capabilities before selecting the next implementation.
+
+The long-term product direction remains a generic multi-agent
+Data Intelligence Platform, not a dataset-specific analysis script.
+
+## Completed Phase: Evidence Truncation Metadata (2026-11-28)
+
+### Implementation
+
+- Added `affected_row_indices_truncated` to `Evidence`.
+- Added `sample_values_truncated` to `Evidence`.
+- Updated `MissingValuesRule` to report row-index truncation.
+- Updated `DuplicateRowsRule` to report row-index truncation based on all duplicate-group records.
+- Updated `ColumnUniquenessRule` to report row-index and sample-value truncation.
+- Kept `ConstantColumnsRule` unchanged because it emits one sample value and no affected row indices.
+- Audited all Evidence construction and field usage across `src` and `tests`.
+- Confirmed the remaining `Evidence()` call in the DetectionEngine tests correctly uses default values.
+- Added boundary tests for exact limits and values exceeding the limits.
+
+### Validation Results
+
+- Full automated test suite: **143 passed in 1.73 seconds**.
+- Evidence usage audit: all current call sites accounted for.
+- No test failures.
+
+### Current Status
+
+- [x] Evidence truncation metadata
+- [x] Missing Values truncation
+- [x] Duplicate Rows truncation
+- [x] Column Uniqueness truncation
+- [x] Constant Columns compatibility
+- [x] Evidence usage audit
+- [x] Exact-limit boundary tests
+- [x] Above-limit boundary tests
+- [x] Full regression suite: 143 passed
+
+### Working Tree
+
+- Changes remain uncommitted and unstaged.
+- No commit or push has been performed.
+
+### Exact Next Step
+
+Select and specify the next generic data-quality detection capability.
+Define its behavior, edge cases, evidence contract, and tests before implementation.
+
+The long-term product direction remains a generic multi-agent Data Intelligence Platform, not a dataset-specific analysis script.
+
+## Completed Phase: Whitespace-Only Values Detection and Quality Integration (2026-11-28)
+
+### Implementation
+
+- Added `WhitespaceOnlyValuesRule` in `src/datamind/detection/rules/whitespace_only_values.py`.
+- Detects non-empty strings containing whitespace characters only.
+- Ignores missing values, empty strings, non-string values, and strings containing non-whitespace characters.
+- Supports mixed object columns and duplicate column names through positional column access.
+- Does not modify the input DataFrame.
+- Includes bounded evidence:
+  - Maximum 20 affected row indices.
+  - Maximum 10 sample values.
+  - Explicit truncation metadata.
+- Uses severity thresholds based on the percentage of affected rows.
+- Added the rule to the default quality registry.
+- Integrated the rule with `DataQualityService` through the default registry.
+- Added registry ordering, instance independence, and service integration tests.
+
+### Validation Results
+
+- Focused registry and service tests: **12 passed**.
+- Full automated test suite: **162 passed in 1.77 seconds**.
+- No test failures.
+
+### Current Status
+
+- [x] Whitespace-only values detection
+- [x] Evidence truncation support
+- [x] Default registry integration
+- [x] DataQualityService integration
+- [x] Registry ordering tests
+- [x] Service integration tests
+- [x] Full regression suite: 162 passed
+
+### Working Tree
+
+- Changes remain uncommitted and unstaged.
+- Git branch: `feature/constant-columns`.
+- Remote: `origin`.
+- No commit or push has been performed.
+
+### Exact Next Step
+
+Review all tracked and untracked changes, verify the final registry and service integration, inspect the complete diff for accidental changes or secrets, then commit and push the verified implementation.
+
+The long-term product direction remains a generic multi-agent Data Intelligence Platform, not a dataset-specific analysis script.
+
+## Completed Phase: Detection and Profiling Hardening (2026-11-28)
+
+### Implementation
+
+- Extracted shared value normalization into `src/datamind/_value_utils.py`.
+- Updated profiling and detection rules to handle nested and unhashable values consistently.
+- Fixed unique-value counting for complex values containing missing values.
+- Added deep-copy isolation for nested mutable objects passed to detection rules.
+- Hardened RuleRegistry against rule identity mutation.
+- Hardened DetectionEngine identity validation, including when rule execution raises an exception.
+- Improved JSON serialization for NumPy arrays, NumPy scalar values, sets, and non-finite floats.
+- Added and expanded regression tests for profiling, detection edge cases, registry identity, engine isolation, and serialization.
+
+### Validation Results
+
+- Detection model serialization tests: **14 passed**.
+- Full automated test suite: **181 passed in 1.73 seconds**.
+- `git diff --check`: passed.
+- No test failures.
+
+### Current Status
+
+- [x] Shared value normalization
+- [x] Complex-value profiling
+- [x] Detection input isolation
+- [x] Registry and engine identity validation
+- [x] JSON-safe serialization
+- [x] Full regression suite: 181 passed
+
+### Exact Next Step
+
+Complete final staged-diff review, commit the verified implementation, and push `feature/constant-columns` to `origin`.
+
+The long-term product direction remains a generic multi-agent Data Intelligence Platform, not a dataset-specific analysis script.

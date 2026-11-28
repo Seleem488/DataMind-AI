@@ -59,6 +59,7 @@ class MissingValuesRule:
                             int(i)
                             for i in missing_mask.to_numpy().nonzero()[0][:20]
                         ),
+                        affected_row_indices_truncated=missing_count > 20,
                         statistics={
                             "missing_count": missing_count,
                             "total_rows": row_count,

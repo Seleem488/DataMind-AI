@@ -140,3 +140,32 @@ def test_duplicate_column_detection_does_not_modify_dataframe():
     MissingValuesRule().detect(df)
 
     pd.testing.assert_frame_equal(df, original)
+
+def test_evidence_indices_not_truncated_at_exactly_20_missing_values():
+    import pandas as pd
+
+    from datamind.detection.rules.missing_values import MissingValuesRule
+
+    df = pd.DataFrame({"value": [None] * 20 + [1]})
+
+    findings = MissingValuesRule().detect(df)
+
+    assert len(findings) == 1
+    evidence = findings[0].evidence
+    assert len(evidence.affected_row_indices) == 20
+    assert evidence.affected_row_indices_truncated is False
+
+
+def test_evidence_indices_truncated_above_20_missing_values():
+    import pandas as pd
+
+    from datamind.detection.rules.missing_values import MissingValuesRule
+
+    df = pd.DataFrame({"value": [None] * 21 + [1]})
+
+    findings = MissingValuesRule().detect(df)
+
+    assert len(findings) == 1
+    evidence = findings[0].evidence
+    assert len(evidence.affected_row_indices) == 20
+    assert evidence.affected_row_indices_truncated is True
